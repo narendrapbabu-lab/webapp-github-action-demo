@@ -1,0 +1,55 @@
+name: Welcome App CI-CD
+
+on:
+  push:
+    branches:
+      - master
+
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Welcome Message
+        run: echo "Welcome to GitHub Actions"
+
+      - name: Checkout Source Code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Display Project Files
+        run: ls -la
+
+      - name: Check Docker Version
+        run: docker --version
+
+      - name: Build Docker Image
+        run: docker build -t welcome-app:v1 .
+
+      - name: Display Docker Images
+        run: docker images
+
+      - name: Run Docker Container
+        run: |
+          docker run -d \
+            --name welcome-container \
+            -p 8080:80 \
+            welcome-app:v1
+
+      - name: Test Website
+        run: |
+          curl --retry 10 \
+            --retry-connrefused \
+            --retry-delay 2 \
+            -fsS http://localhost:8080 \
+            -o /tmp/result.html
+
+          diff index.html /tmp/result.html
+
+      - name: Remove Container
+        if: always()
+        run: docker rm -f welcome-container || true
